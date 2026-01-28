@@ -1,0 +1,86 @@
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+
+# Binary directory
+/bin/
+*.binary
+*.bin
+memself
+pms
+
+# Test binary, built with `go test -c`
+*.test
+
+# Output of the go coverage tool, specifically when used with LiteIDE
+*.out
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Build artifacts
+build/
+
+# Ollama models (if stored locally)
+*.gguf
+
+# User-specific data
+/.vscode/settings.json
+/.idea/workspace.xml
+*.local
+
+# Go workspace
+go.work
+go.work.sum
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+
+# Logs
+*.log
+logs/
+*.out
+
+# Temp files
+*~
+tmp/
+temp/
+
+# Local config
+config.local
+
+# Ollama models (if stored locally)
+*.gguf
+
+# User-specific data
+/.vscode/settings.json
+/.idea/workspace.xml
+*.local
+
+# Go workspace
+go.work
+go.work.sum
+
+# OS generated files
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db

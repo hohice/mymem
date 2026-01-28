@@ -1,0 +1,233 @@
+# PMS (Personal Memory System) - Qoder Automation Spec
+# Version: 1.0
+# Target Language: Go (1.22+)
+# Constraints:
+#   - No external databases (SQLite/DuckDB/etc.)
+#   - All data stored as files in ～/.memself/
+#   - Pure Go, no CGO
+#   - Use Ollama for embeddings and LLM
+#   - Embedding index via go-hnsw + Parquet
+
+project_name: memself
+module_path: github.com/hohice/memself
+
+directories:
+  - cmd/memself
+  - internal/config
+  - internal/ingestion
+  - internal/preprocessing
+  - internal/encoding
+  - internal/storage/filestore
+  - internal/retrieval
+  - internal/skill
+  - internal/tree
+  - pkg/ollama
+  - pkg/vector
+  - pkg/utils
+
+dependencies:
+  go:
+    - github.com/eduidl/go-hnsw@v0.3.0
+    - github.com/parquet-go/parquet-go@v1.15.0
+    - github.com/goccy/go-yaml@v1.11.0
+    - github.com/tidwall/gjson@v1.16.0
+    - golang.org/x/crypto@v0.28.0
+    - github.com/rs/zerolog@v1.33.0  # logging
+
+data_storage_layout:
+  root: "～/.memself"
+  structure:
+    config: "config.yaml"
+    memories: "memories/*.json"
+    skills: "skills/*.yaml"
+    knowledge_tree: "knowledge_tree/*.json"
+    vectors:
+      - "vectors/memory_vectors.parquet"
+      - "vectors/index.hnsw"
+    metadata:
+      - "metadata/memory_id_index.json"
+      - "metadata/tree_path_index.json"
+
+modules:
+
+  # ================
+  # 1. CONFIG
+  # ================
+  - name: config
+    description: Load and manage user configuration from ～/.memself/config.yaml
+    files:
+      - path: internal/config/config.go
+        responsibilities:
+          - Define Config struct (OllamaModel, EmbeddingModel, RootCategories[])
+          - Load from YAML
+          - Validate paths
+        interfaces:
+          - func LoadConfig() (*Config, error)
+
+  # ================
+  # 2. OLLAMA CLIENT
+  # ================
+  - name: ollama
+    description: HTTP client for Ollama /api/embeddings and /api/generate
+    files:
+      - path: pkg/ollama/client.go
+        responsibilities:
+          - Embed(text string, model string) ([]float32, error)
+          - Generate(prompt string, model string) (string, error)
+        notes: |
+          Use http.Post to http://localhost:11434
+          Handle JSON request/response with standard library
+
+  # ================
+  # 3. VECTOR STORAGE
+  # ================
+  - name: vector
+    description: Manage HNSW index + Parquet-backed vector storage
+    files:
+      - path: pkg/vector/store.go
+        responsibilities:
+          - Load/save HNSW index from/to vectors/index.hnsw
+          - Append to Parquet file vectors/memory_vectors.parquet
+          - Search(topK int, query []float32) []string (return memory IDs)
+          - Add(id string, vec []float32)
+        structs:
+          - MemoryVector { ID string; Vector []float32; Created int64 }
+        dependencies: [go-hnsw, parquet-go]
+
+  # ================
+  # 4. FILE-BASED STORAGE
+  # ================
+  - name: filestore
+    description: File system abstraction for memories, skills, tree nodes
+    files:
+      - path: internal/storage/filestore/memory_store.go
+        responsibilities:
+          - SaveMemory(mem *MemoryItem) error → writes to memories/mem_<ts>_<rand>.json
+          - GetMemoryByID(id string) (*MemoryItem, error)
+          - UpdateMemoryIDIndex()
+      - path: internal/storage/filestore/skill_store.go
+        responsibilities:
+          - LoadAllSkills() ([]*Skill, error)
+          - SaveSkill(skill *Skill) error
+      - path: internal/storage/filestore/tree_store.go
+        responsibilities:
+          - LoadTreeNode(id string) (*KnowledgeTreeNode, error)
+          - SaveTreeNode(node *KnowledgeTreeNode) error
+          - RebuildTreePathIndex()
+
+  # ================
+  # 5. KNOWLEDGE TREE MANAGER
+  # ================
+  - name: tree
+    description: Auto-classify memories into knowledge tree, manage DAG structure
+    files:
+      - path: internal/tree/manager.go
+        responsibilities:
+          - Classify(memory *MemoryItem) ([]string, error) → calls ollama.Generate
+          - EnsurePathExists(path []string) → creates missing nodes
+          - AssociateMemoryToLeaf(memoryID string, path []string)
+        dependencies: [ollama, filestore]
+
+  # ================
+  # 6. SKILL MANAGER
+  # ================
+  - name: skill
+    description: Manage Skill lifecycle, execution, synthesis
+    files:
+      - path: internal/skill/manager.go
+        responsibilities:
+          - MatchSkill(userQuery string) (*Skill, bool)
+          - ExecuteSkill(skill *Skill, input map[string]interface{}) (interface{}, error)
+      - path: internal/skill/synthesizer.go
+        responsibilities:
+          - CheckPatternAndProposeSkill(memories []*MemoryItem) (*SkillProposal, error)
+
+  # ================
+  # 7. ENCODING PIPELINE
+  # ================
+  - name: encoding
+    description: Generate embeddings and extract metadata
+    files:
+      - path: internal/encoding/encoder.go
+        responsibilities:
+          - Encode(memory *preprocessing.CleanedMemory) (*EncodedMemory, error)
+          - Calls ollama.Embed()
+          - Calls tree.Classify()
+
+  # ================
+  # 8. MAIN CMD
+  # ================
+  - name: cmd
+    description: CLI entry point (for testing and future daemon mode)
+    files:
+      - path: cmd/pms/main.go
+        responsibilities:
+          - Initialize config, storage, vector index
+          - Provide subcommands: ingest, search, list-skills, rebuild-index
+        example_usage: |
+          pms ingest --text "Today I designed the PMS spec."
+          pms search "memory system design"
+
+data_structures:
+
+  MemoryItem:
+    fields:
+      ID: string
+      Content: string
+      Source: string
+      CreatedAt: time.Time
+      KnowledgePath: []string
+      Tags: []string
+
+  KnowledgeTreeNode:
+    fields:
+      NodeID: string
+      Name: string
+      Type: string # "category", "memory_ref", "skill_ref"
+      Description: string
+      ParentIDs: []string
+      ChildrenIDs: []string
+      AssociatedIDs: []string
+      Tags: []string
+      Metadata: NodeMeta
+
+  NodeMeta:
+    fields:
+      CreatedAt: time.Time
+      LastAccessed: time.Time
+      Confidence: float32
+
+  Skill:
+    fields:
+      SkillID: string
+      Name: string
+      DomainPath: []string
+      Trigger: SkillTrigger
+      Implementation: SkillImpl
+
+  SkillTrigger:
+    fields:
+      IntentKeywords: []string
+
+  SkillImpl:
+    fields:
+      Type: string # "llm_prompt", "shell", "wasm"
+      Model: string # for llm_prompt
+      PromptTemplate: string
+      ScriptPath: string # for shell/wasm
+
+constraints:
+  - All data must be persisted as human-readable or standard binary files (no custom DB)
+  - No network calls except to localhost:11434 (Ollama)
+  - All file writes must be atomic (write to temp file, then rename)
+  - Support cross-platform paths (use filepath.Join, not hardcoded "/")
+  - Use zerolog for structured logging
+  - No global state; pass dependencies explicitly
+
+qoder_instructions:
+  - Generate Go code with clear separation of concerns
+  - Include unit test skeletons for each public function
+  - Use context.Context for cancellable operations
+  - Prefer composition over inheritance
+  - Document all public types and functions with Godoc
+  - Handle errors gracefully; never panic on user data
