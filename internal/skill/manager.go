@@ -11,12 +11,12 @@ import (
 
 // Manager 技能管理器
 type Manager struct {
-	client     *ollama.Client
+	client     *ollama.Adapter
 	skillStore *filestore.SkillStore
 }
 
 // NewManager 创建新的技能管理器
-func NewManager(client *ollama.Client, skillStore *filestore.SkillStore) *Manager {
+func NewManager(client *ollama.Adapter, skillStore *filestore.SkillStore) *Manager {
 	return &Manager{
 		client:     client,
 		skillStore: skillStore,
@@ -67,7 +67,7 @@ func (sm *Manager) executeLLMPrompt(skill *filestore.Skill, input map[string]int
 		template = strings.ReplaceAll(template, placeholder, fmt.Sprintf("%v", value))
 	}
 
-	// 使用Ollama生成响应
+	// 使用AI客户端生成响应
 	ctx := context.Background()
 	response, err := sm.client.Generate(ctx, template, skill.Implementation.Model)
 	if err != nil {

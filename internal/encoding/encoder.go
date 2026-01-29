@@ -30,13 +30,13 @@ type EncodedMemory struct {
 
 // Encoder 编码器
 type Encoder struct {
-	ollamaClient *ollama.Client
+	ollamaClient *ollama.Adapter
 	treeManager  *tree.Manager
 	vectorStore  *vector.Store
 }
 
 // NewEncoder 创建新的编码器
-func NewEncoder(ollamaClient *ollama.Client, treeManager *tree.Manager, vectorStore *vector.Store) *Encoder {
+func NewEncoder(ollamaClient *ollama.Adapter, treeManager *tree.Manager, vectorStore *vector.Store) *Encoder {
 	return &Encoder{
 		ollamaClient: ollamaClient,
 		treeManager:  treeManager,

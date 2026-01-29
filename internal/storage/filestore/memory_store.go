@@ -114,6 +114,29 @@ func (ms *MemoryStore) GetMemoryByID(id string) (*MemoryItem, error) {
 	return nil, fmt.Errorf("memory with ID %s not found", id)
 }
 
+// DeleteMemory 根据ID删除记忆项
+func (ms *MemoryStore) DeleteMemory(id string) error {
+	ms.mutex.Lock()
+	defer ms.mutex.Unlock()
+
+	// 构造文件名
+	filename := fmt.Sprintf("mem_%s.json", id)
+	filePath := filepath.Join(ms.memoriesDir, filename)
+
+	// 检查文件是否存在
+	if _, err := os.Stat(filePath); os.IsNotExist(err) {
+		return fmt.Errorf("memory with ID %s not found", id)
+	}
+
+	// 删除文件
+	err := os.Remove(filePath)
+	if err != nil {
+		return fmt.Errorf("error removing memory file: %w", err)
+	}
+
+	return nil
+}
+
 // ListMemories 列出所有记忆项
 func (ms *MemoryStore) ListMemories() ([]*MemoryItem, error) {
 	ms.mutex.RLock()

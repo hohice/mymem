@@ -78,6 +78,11 @@ func (ss *SkillStore) LoadAllSkills() ([]*Skill, error) {
 	return skills, nil
 }
 
+// LoadSkill 加载指定ID的技能
+func (ss *SkillStore) LoadSkill(id string) (*Skill, error) {
+	return ss.GetSkillByID(id)
+}
+
 // SaveSkill 保存技能到文件
 func (ss *SkillStore) SaveSkill(skill *Skill) error {
 	ss.mutex.Lock()

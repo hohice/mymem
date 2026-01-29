@@ -1,5 +1,3 @@
-# MemSelf Makefile
-
 # Go parameters
 GOCMD=go
 GOBUILD=$(GOCMD) build
@@ -20,9 +18,6 @@ build:
 test: 
 	$(GOTEST) -v ./...
 
-test-race:
-	$(GOTEST) -race -v ./...
-
 clean: 
 	$(GOCLEAN)
 	rm -rf $(BINARY_FOLDER)
@@ -37,7 +32,6 @@ run:
 
 deps:
 	go mod tidy
-	go mod vendor
 
 # Cross compilation
 build-linux:

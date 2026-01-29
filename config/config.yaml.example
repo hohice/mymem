@@ -1,0 +1,42 @@
+# MemSelf 配置文件示例
+# 
+# 该文件为 MemSelf 项目的配置模板，包含所有可用的配置选项。
+# 请复制此文件为 ~/.memself/config.yaml 并根据需要修改配置。
+
+# AI模型配置
+ollama_model: "llama3.2"                    # 使用的Ollama模型名称
+embedding_model: "nomic-embed-text"         # 用于向量嵌入的模型名称
+ai_provider: "ollama"                       # AI服务提供商 (ollama, openai, openrouter等)
+ai_base_url: "http://localhost:11434"      # AI服务的基础URL
+ai_key: ""                                  # AI服务的API密钥（如果需要）
+ai_timeout: 120                             # AI请求超时时间（秒）
+
+# 数据存储配置
+data_root_dir: "~/.memself"                 # MemSelf数据的根目录
+
+# 记忆管理配置
+memory_retention_days: 365                  # 记忆保留天数，超过此天数的记忆可能被清理
+auto_cleanup_enabled: true                  # 是否启用自动清理功能
+max_memory_size: 10485760                   # 单个记忆的最大大小（字节），10MB
+default_memory_types:                       # 默认记忆类型列表
+  - "general"                              # 一般记忆
+  - "short_term_context"                   # 短期上下文记忆
+  - "explicit_fact"                        # 用户显式声明的事实
+memory_compression: true                    # 是否启用记忆压缩功能
+vector_index_dir: "~/.memself/vectors"      # 向量索引存储目录
+memory_backup_dir: "~/.memself/backup"      # 记忆备份目录
+enable_forgetting: true                     # 是否启用遗忘功能
+forgetting_strategy: "age_based"            # 遗忘策略 (age_based, time_expiration, low_confidence, sensitive_data, explicit_fact_conflict, high_frequency)
+
+# 上下文工程管理配置
+context_engineering_enabled: true            # 是否启用上下文工程管理
+prompt_template_dir: "~/.memself/prompt_templates"  # 提示词模板存储目录
+prompt_version_dir: "~/.memself/prompt_versions"    # 提示词版本存储目录
+ab_test_config_dir: "~/.memself/ab_tests"           # A/B测试配置存储目录
+evaluation_log_dir: "~/.memself/evaluation_logs"    # 评估日志存储目录
+
+# 知识树配置
+root_categories:                            # 根分类列表
+  - "work"                                 # 工作相关
+  - "personal"                             # 个人相关
+  - "learning"                             # 学习相关

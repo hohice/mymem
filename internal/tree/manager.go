@@ -12,13 +12,13 @@ import (
 
 // Manager 知识树管理器
 type Manager struct {
-	client      *ollama.Client
+	client      *ollama.Adapter
 	treeStore   *filestore.TreeStore
 	memoryStore *filestore.MemoryStore
 }
 
 // NewManager 创建新的知识树管理器
-func NewManager(client *ollama.Client, treeStore *filestore.TreeStore, memoryStore *filestore.MemoryStore) *Manager {
+func NewManager(client *ollama.Adapter, treeStore *filestore.TreeStore, memoryStore *filestore.MemoryStore) *Manager {
 	return &Manager{
 		client:      client,
 		treeStore:   treeStore,
@@ -30,9 +30,9 @@ func NewManager(client *ollama.Client, treeStore *filestore.TreeStore, memorySto
 func (tm *Manager) Classify(ctx context.Context, memory *filestore.MemoryItem) ([]string, error) {
 	// 创建分类提示
 	prompt := fmt.Sprintf(`根据以下记忆内容，为其分配最合适的一个或多个类别路径。
-	每个路径应该由层级组成，例如 ["工作", "项目A", "会议记录"]。
-	只返回JSON格式的数组，不要其他内容：
-	记忆内容：%s`, memory.Content)
+每个路径应该由层级组成，例如 ["工作", "项目A", "会议记录"]。
+只返回JSON格式的数组，不要其他内容：
+记忆内容：%s`, memory.Content)
 
 	// 使用Ollama进行分类
 	response, err := tm.client.Generate(ctx, prompt, "")
@@ -133,4 +133,39 @@ func (tm *Manager) AssociateMemoryToLeaf(memoryID string, path []string) error {
 
 	// 保存更新后的节点
 	return tm.treeStore.SaveTreeNode(node)
+}
+
+// DisassociateMemory 从知识树中解除记忆的关联
+func (tm *Manager) DisassociateMemory(memoryID string) error {
+	// 获取所有节点
+	nodes, err := tm.treeStore.ListTreeNodes()
+	if err != nil {
+		return fmt.Errorf("error loading all nodes: %w", err)
+	}
+
+	// 遍历所有节点，查找包含此记忆ID的关联
+	for _, node := range nodes {
+		updatedAssociatedIDs := []string{}
+		found := false
+		
+		// 过滤掉要删除的记忆ID
+		for _, id := range node.AssociatedIDs {
+			if id != memoryID {
+				updatedAssociatedIDs = append(updatedAssociatedIDs, id)
+			} else {
+				found = true
+			}
+		}
+		
+		// 如果找到了要删除的记忆ID，更新节点
+		if found {
+			node.AssociatedIDs = updatedAssociatedIDs
+			err := tm.treeStore.SaveTreeNode(node)
+			if err != nil {
+				return fmt.Errorf("error saving updated node: %w", err)
+			}
+		}
+	}
+
+	return nil
 }

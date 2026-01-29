@@ -133,6 +133,21 @@ func (vs *Store) Add(id string, vec []float32) error {
 	return nil
 }
 
+// Delete 从索引中删除向量
+func (vs *Store) Delete(ctx context.Context, id string) error {
+	vs.mutex.Lock()
+	defer vs.mutex.Unlock()
+
+	// 检查向量是否存在
+	if _, exists := vs.items[id]; !exists {
+		return nil // 如果不存在，直接返回，不报错
+	}
+
+	// 从内存索引中删除
+	delete(vs.items, id)
+	return nil
+}
+
 // Search 在向量空间中搜索最相似的项
 func (vs *Store) Search(ctx context.Context, topK int, query []float32) ([]string, error) {
 	vs.mutex.RLock()
