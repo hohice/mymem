@@ -24,19 +24,19 @@ type Template struct {
 
 // TemplateVersion 表示模板的版本
 type TemplateVersion struct {
-	ID        string    `json:"id"`
-	TemplateID string   `json:"template_id"`
-	Version   string    `json:"version"`
-	Content   string    `json:"content"`
-	CreatedAt time.Time `json:"created_at"`
+	ID         string    `json:"id"`
+	TemplateID string    `json:"template_id"`
+	Version    string    `json:"version"`
+	Content    string    `json:"content"`
+	CreatedAt  time.Time `json:"created_at"`
 }
 
 // ABTest 表示A/B测试配置
 type ABTest struct {
-	Intent     string    `json:"intent"`
-	Active     bool      `json:"active"`
-	Strategy   string    `json:"strategy"`
-	CreatedAt  time.Time `json:"created_at"`
+	Intent    string    `json:"intent"`
+	Active    bool      `json:"active"`
+	Strategy  string    `json:"strategy"`
+	CreatedAt time.Time `json:"created_at"`
 }
 
 // ABTestVersion 表示A/B测试中的版本配置
@@ -48,12 +48,12 @@ type ABTestVersion struct {
 
 // EvaluationLog 表示评估日志
 type EvaluationLog struct {
-	ID          string      `json:"id"`
-	VersionID   string      `json:"version_id"`
-	Response    string      `json:"response"`
-	Metrics     interface{} `json:"metrics_json"` // JSON格式的指标数据
-	HumanScore  *float64    `json:"human_score,omitempty"`
-	Timestamp   time.Time   `json:"timestamp"`
+	ID         string      `json:"id"`
+	VersionID  string      `json:"version_id"`
+	Response   string      `json:"response"`
+	Metrics    interface{} `json:"metrics_json"` // JSON格式的指标数据
+	HumanScore *float64    `json:"human_score,omitempty"`
+	Timestamp  time.Time   `json:"timestamp"`
 }
 
 // Suggestion 表示AI建议
@@ -71,7 +71,7 @@ type Suggestion struct {
 type SuggestionVote struct {
 	SuggestionID string    `json:"suggestion_id"`
 	UserID       string    `json:"user_id"`
-	Score        int       `json:"score"`   // 1-5星
+	Score        int       `json:"score"` // 1-5星
 	Comment      string    `json:"comment"`
 	Timestamp    time.Time `json:"timestamp"`
 }
@@ -355,13 +355,13 @@ func (spr *SmartPromptRewriter) GetSuggestion(ctx context.Context, suggestionID 
 
 // ContextEngineeringManager 上下文工程管理器
 type ContextEngineeringManager struct {
-	templateStore      *GenericFileStore // 模板存储
-	versionStore       *GenericFileStore // 版本存储
-	abTestStore        *GenericFileStore // A/B测试配置存储
-	abTestVersionStore *GenericFileStore // A/B测试版本存储
-	evaluationStore    *GenericFileStore // 评估日志存储
+	templateStore      *GenericFileStore    // 模板存储
+	versionStore       *GenericFileStore    // 版本存储
+	abTestStore        *GenericFileStore    // A/B测试配置存储
+	abTestVersionStore *GenericFileStore    // A/B测试版本存储
+	evaluationStore    *GenericFileStore    // 评估日志存储
 	smartRewriter      *SmartPromptRewriter // 智能提示词改写器
-	mutex              sync.RWMutex      // 用于并发安全
+	mutex              sync.RWMutex         // 用于并发安全
 }
 
 // NewContextEngineeringManager 创建新的上下文工程管理器
@@ -514,7 +514,7 @@ func (cem *ContextEngineeringManager) ConfigureABTest(ctx context.Context, inten
 		if !ok {
 			continue
 		}
-		
+
 		weight, ok := v["weight"].(float64)
 		if !ok {
 			// 尝试转换为float64
